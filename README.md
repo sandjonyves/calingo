@@ -1,0 +1,64 @@
+# Calingo
+
+Application mobile et web de **médiation linguistique bamoun ↔ ewondo**.
+Deux participants échangent des messages textuels et vocaux, traduits automatiquement
+dans la langue de chacun (ASR → NMT → TTS), avec une gestion explicite des tours de parole.
+
+Projet INFO 5132 — Site web dynamique, ENS, Université de Yaoundé I (2026–2027).
+
+## Lancer l'application
+
+Prérequis : Flutter ≥ 3.41.
+
+```bash
+flutter pub get
+flutter run -d chrome          # web
+flutter run                    # appareil Android / émulateur
+```
+
+Par défaut, l'application démarre en **mode simulé** : l'authentification, les
+conversations, le temps réel et les services linguistiques sont simulés localement.
+Aucun backend n'est nécessaire.
+
+### Mode connecté
+
+```bash
+flutter run \
+  --dart-define=USE_MOCKS=false \
+  --dart-define=API_BASE_URL=https://<api>/api/v1 \
+  --dart-define=WS_BASE_URL=wss://<api>/ws \
+  --dart-define=SUPABASE_URL=https://<projet>.supabase.co \
+  --dart-define=SUPABASE_ANON_KEY=<clé anon>
+```
+
+Le contrat entre l'application et le backend est décrit dans
+[docs/API_CONTRACT.md](docs/API_CONTRACT.md).
+
+## Architecture
+
+Architecture propre, découpée par fonctionnalité :
+
+```
+lib/
+├── app/                  # widget racine, router, thème
+├── core/                 # config, injection, erreurs, réseau
+├── shared/               # éléments communs (Language, widgets)
+└── features/
+    ├── auth/             # connexion, inscription, choix de la langue
+    ├── conversations/    # accueil, création, invitation par code
+    ├── chat/             # messages texte et vocaux
+    ├── turn_taking/      # machine à états des tours de parole
+    ├── language_processing/  # interfaces ASR / NMT / TTS
+    └── profile/
+```
+
+Chaque fonctionnalité suit `domain/` (entités, interfaces), `data/` (implémentations
+`Mock…` et `Api…`) et `presentation/` (écrans, Blocs). Le passage des mocks aux
+services réels se fait uniquement dans `lib/core/di/injection.dart`.
+
+## Qualité
+
+```bash
+flutter analyze
+flutter test
+```
