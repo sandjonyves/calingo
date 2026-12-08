@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/di/injection.dart';
@@ -35,6 +36,9 @@ class _CalingoAppState extends State<CalingoApp> {
         theme: AppTheme.light(),
         darkTheme: AppTheme.dark(),
         routerConfig: _router,
+        locale: const Locale('fr'),
+        supportedLocales: const [Locale('fr')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
       ),
     );
   }

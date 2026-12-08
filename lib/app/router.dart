@@ -6,6 +6,9 @@ import 'package:go_router/go_router.dart';
 import '../features/auth/presentation/auth_cubit.dart';
 import '../features/auth/presentation/login_page.dart';
 import '../features/auth/presentation/register_page.dart';
+import '../features/conversations/presentation/home_page.dart';
+import '../features/conversations/presentation/join_link_page.dart';
+import '../features/conversations/presentation/new_conversation_page.dart';
 import '../features/profile/presentation/profile_page.dart';
 
 /// Chemins de navigation (parcours §8.2 : authentification → accueil →
@@ -68,9 +71,15 @@ GoRouter buildRouter(AuthCubit auth) {
         path: Routes.register,
         builder: (context, state) => const RegisterPage(),
       ),
+      GoRoute(path: Routes.home, builder: (context, state) => const HomePage()),
       GoRoute(
-        path: Routes.home,
-        builder: (context, state) => const _HomePlaceholder(),
+        path: Routes.newConversation,
+        builder: (context, state) => const NewConversationPage(),
+      ),
+      GoRoute(
+        path: '/join/:code',
+        builder: (context, state) =>
+            JoinLinkPage(code: state.pathParameters['code']!),
       ),
       GoRoute(
         path: Routes.profile,
@@ -78,28 +87,6 @@ GoRouter buildRouter(AuthCubit auth) {
       ),
     ],
   );
-}
-
-/// Accueil provisoire, remplacé à l'étape 5 (liste des conversations).
-class _HomePlaceholder extends StatelessWidget {
-  const _HomePlaceholder();
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Conversations'),
-        actions: [
-          IconButton(
-            tooltip: 'Profil',
-            icon: const Icon(Icons.account_circle_outlined),
-            onPressed: () => context.push(Routes.profile),
-          ),
-        ],
-      ),
-      body: const Center(child: Text('Vos conversations apparaîtront ici.')),
-    );
-  }
 }
 
 /// Adapte un `Stream` en `Listenable` pour rafraîchir le router.

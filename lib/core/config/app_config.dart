@@ -21,6 +21,7 @@ class AppConfig {
     required this.wsBaseUrl,
     required this.supabaseUrl,
     required this.supabaseAnonKey,
+    this.publicWebUrl = '',
     this.mockFailureRate = .15,
     this.mockLatency = 1,
     this.turnInviteTimeout = const Duration(seconds: 30),
@@ -43,6 +44,7 @@ class AppConfig {
       ),
       supabaseUrl: const String.fromEnvironment('SUPABASE_URL'),
       supabaseAnonKey: const String.fromEnvironment('SUPABASE_ANON_KEY'),
+      publicWebUrl: const String.fromEnvironment('PUBLIC_WEB_URL'),
       mockFailureRate: failureRate ?? .15,
     );
   }
@@ -54,6 +56,11 @@ class AppConfig {
   final String wsBaseUrl;
   final String supabaseUrl;
   final String supabaseAnonKey;
+
+  /// Adresse publique de la version web, utilisée dans les liens
+  /// d'invitation (ex. `https://calingo.web.app`). Sur le web, l'adresse
+  /// courante est utilisée par défaut.
+  final String publicWebUrl;
 
   /// Mode simulé : probabilité de résultats incertains ou d'échecs
   /// (`--dart-define=MOCK_FAILURE_RATE=0` pour une démonstration sans erreur).
