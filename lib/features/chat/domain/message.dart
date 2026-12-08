@@ -105,6 +105,9 @@ abstract final class ProcessingErrorCode {
   static const ttsUnavailable = 'TTS_UNAVAILABLE';
   static const languageUnidentified = 'LANGUAGE_UNIDENTIFIED';
   static const serviceUnavailable = 'SERVICE_UNAVAILABLE';
+
+  /// Message abandonné par son expéditeur, qui va le répéter.
+  static const cancelled = 'CANCELLED';
 }
 
 class ProcessingError extends Equatable {

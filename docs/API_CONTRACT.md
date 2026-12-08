@@ -59,6 +59,7 @@ Erreurs spécifiques au `join` :
 | POST | `/conversations/{id}/messages/text` | `{ "contenu": string, "audio_demande": bool }` | `Message` (statut `translating`) |
 | POST | `/conversations/{id}/messages/voice` | multipart : `audio` (fichier), `duree_ms` | `Message` (statut `transcribing`) |
 | POST | `/messages/{id}/confirm` | `{ "texte_corrige"?: string }` | `Message` |
+| POST | `/messages/{id}/cancel` | — | `Message` (statut `failed`, code `CANCELLED`) : abandon d'un message à confirmer pour le répéter ; l'expéditeur récupère la parole |
 | POST | `/messages/{id}/retry` | — | `Message` |
 | GET | `/messages/{id}/audio-url?kind=original\|traduit` | — | `{ "url": string, "expire_le": iso }` (URL signée temporaire, §9.3) |
 
@@ -84,7 +85,13 @@ Erreurs spécifiques au `join` :
 
 Codes d'erreur de traitement (tableau 12 du cahier des charges) :
 `ASR_LOW_CONFIDENCE`, `ASR_FAILED`, `NMT_UNCERTAIN`, `NMT_FAILED`, `TTS_UNAVAILABLE`,
-`LANGUAGE_UNIDENTIFIED`, `SERVICE_UNAVAILABLE`.
+`LANGUAGE_UNIDENTIFIED`, `SERVICE_UNAVAILABLE`, `CANCELLED`.
+
+Règles côté serveur attendues par l'application :
+- envoyer un message (texte ou vocal) exige d'avoir la parole, sinon `409 NOT_YOUR_TURN` (RG05) ;
+- après l'envoi, le tour passe en `processing` ; à la remise du message, le destinataire est invité (`turn.invite`) ;
+- en cas d'échec (`failed`), l'expéditeur récupère la parole (`speaking`) pour réessayer ou répéter ;
+- en `needs_confirmation`, le tour reste en `processing` jusqu'à `confirm` ou `cancel`.
 
 ## 4. Temps réel (WebSocket)
 

@@ -1,3 +1,4 @@
+import '../../../core/error/failures.dart';
 import '../../../shared/domain/language.dart';
 import 'app_user.dart';
 
@@ -30,4 +31,15 @@ abstract interface class AuthRepository {
 
   /// Jeton à transmettre au backend (`Authorization: Bearer …`).
   Future<String?> accessToken();
+}
+
+/// Identifiant de l'utilisateur connecté, ou une [AuthFailure].
+extension RequireUser on AuthRepository {
+  String requireUserId() {
+    final user = currentUser;
+    if (user == null) {
+      throw const AuthFailure('Session expirée.', code: 'UNAUTHENTICATED');
+    }
+    return user.id;
+  }
 }

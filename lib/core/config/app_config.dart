@@ -21,23 +21,29 @@ class AppConfig {
     required this.wsBaseUrl,
     required this.supabaseUrl,
     required this.supabaseAnonKey,
+    this.mockFailureRate = .15,
+    this.mockLatency = 1,
     this.turnInviteTimeout = const Duration(seconds: 30),
     this.maxVoiceDuration = const Duration(seconds: 60),
   });
 
   factory AppConfig.fromEnvironment() {
-    return const AppConfig(
-      useMocks: bool.fromEnvironment('USE_MOCKS', defaultValue: true),
-      apiBaseUrl: String.fromEnvironment(
+    final failureRate = double.tryParse(
+      const String.fromEnvironment('MOCK_FAILURE_RATE'),
+    );
+    return AppConfig(
+      useMocks: const bool.fromEnvironment('USE_MOCKS', defaultValue: true),
+      apiBaseUrl: const String.fromEnvironment(
         'API_BASE_URL',
         defaultValue: 'http://localhost:8000/api/v1',
       ),
-      wsBaseUrl: String.fromEnvironment(
+      wsBaseUrl: const String.fromEnvironment(
         'WS_BASE_URL',
         defaultValue: 'ws://localhost:8000/ws',
       ),
-      supabaseUrl: String.fromEnvironment('SUPABASE_URL'),
-      supabaseAnonKey: String.fromEnvironment('SUPABASE_ANON_KEY'),
+      supabaseUrl: const String.fromEnvironment('SUPABASE_URL'),
+      supabaseAnonKey: const String.fromEnvironment('SUPABASE_ANON_KEY'),
+      mockFailureRate: failureRate ?? .15,
     );
   }
 
@@ -48,6 +54,13 @@ class AppConfig {
   final String wsBaseUrl;
   final String supabaseUrl;
   final String supabaseAnonKey;
+
+  /// Mode simulé : probabilité de résultats incertains ou d'échecs
+  /// (`--dart-define=MOCK_FAILURE_RATE=0` pour une démonstration sans erreur).
+  final double mockFailureRate;
+
+  /// Mode simulé : multiplicateur des délais de traitement (0 en test).
+  final double mockLatency;
 
   /// Délai laissé au destinataire pour accepter de prendre la parole (RG10).
   final Duration turnInviteTimeout;

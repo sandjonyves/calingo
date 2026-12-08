@@ -47,6 +47,10 @@ abstract interface class MessageRepository {
   /// Confirme un texte reconnu incertain, éventuellement corrigé (RG11).
   Future<Message> confirm(String messageId, {String? correctedText});
 
+  /// Abandonne un message en attente de confirmation pour le répéter :
+  /// l'expéditeur récupère la parole.
+  Future<Message> cancel(String messageId);
+
   /// Relance le traitement après un échec (EF12).
   Future<Message> retry(String messageId);
 

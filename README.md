@@ -20,6 +20,27 @@ Par défaut, l'application démarre en **mode simulé** : l'authentification, le
 conversations, le temps réel et les services linguistiques sont simulés localement.
 Aucun backend n'est nécessaire.
 
+### Mode simulé
+
+Le serveur simulé (`lib/core/mock/mock_backend.dart`) applique les mêmes règles que le
+backend attendu : deux participants au maximum, langues différentes, un seul orateur à
+la fois, invitation à répondre avec délai, confirmation des transcriptions incertaines.
+Un **interlocuteur simulé** rejoint chaque nouvelle conversation et répond, ce qui permet
+de tester une conversation complète avec un seul appareil.
+
+Les traductions affichées sont marquées « simulé » : **aucune vraie traduction n'est
+produite** tant que les modèles de l'équipe IA ne sont pas branchés.
+
+| Élément | Valeur |
+|---|---|
+| Compte de démonstration | `demo@calingo.cm` / `demo1234` (bamoun) |
+| Code `DEMOBA` | un locuteur bamoun attend un locuteur ewondo |
+| Code `DEMOEW` | un locuteur ewondo attend un locuteur bamoun |
+| Code `PLEIN1` | conversation déjà complète (refus attendu) |
+| Mot-clé `#doute` dans un message | traduction peu fiable |
+| Mot-clé `#erreur` dans un message | échec de traduction |
+| `--dart-define=MOCK_FAILURE_RATE=0` | démonstration sans erreur aléatoire |
+
 ### Mode connecté
 
 ```bash
