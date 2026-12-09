@@ -1,29 +1,36 @@
 import 'package:get_it/get_it.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../features/auth/data/mock_auth_repository.dart';
+import '../../features/auth/data/supabase_auth_repository.dart';
 import '../../features/auth/domain/auth_repository.dart';
+import '../../features/chat/data/api_message_repository.dart';
 import '../../features/chat/data/device_audio_services.dart';
 import '../../features/chat/data/mock_message_repository.dart';
 import '../../features/chat/domain/audio_services.dart';
 import '../../features/chat/domain/message_repository.dart';
+import '../../features/conversations/data/api_conversation_repository.dart';
 import '../../features/conversations/data/mock_conversation_repository.dart';
 import '../../features/conversations/domain/conversation_repository.dart';
 import '../../features/language_processing/data/mock_language_services.dart';
 import '../../features/language_processing/domain/language_services.dart';
 import '../../features/turn_taking/data/mock_session_channel.dart';
+import '../../features/turn_taking/data/websocket_session_channel.dart';
 import '../../features/turn_taking/domain/session_channel.dart';
 import '../config/app_config.dart';
 import '../mock/mock_backend.dart';
+import '../network/api_client.dart';
 
 /// Conteneur d'injection de dépendances.
 final GetIt sl = GetIt.instance;
 
 /// Enregistre les services de l'application.
 ///
-/// Chaque service externe (auth, conversations, messages, temps réel, ASR,
-/// NMT, TTS) est déclaré par une interface et possède deux implémentations :
-/// `Mock…` et `Api…`. Le choix se fait ici, une seule fois, selon
-/// [AppConfig.useMocks] ; le reste de l'application n'en sait rien.
+/// Chaque service externe (auth, conversations, messages, temps réel) est
+/// déclaré par une interface et possède deux implémentations : `Mock…` et
+/// réelle (Supabase, API REST, WebSocket). Le choix se fait ici, une seule
+/// fois, selon [AppConfig.useMocks] ; le reste de l'application n'en sait
+/// rien.
 Future<void> configureDependencies(AppConfig config) async {
   sl
     ..registerSingleton<AppConfig>(config)
@@ -76,10 +83,37 @@ void _registerMocks(AppConfig config) {
     ..registerFactory<SessionChannel>(() => MockSessionChannel(sl(), sl()));
 }
 
+/// Mode connecté : Supabase Auth + backend FastAPI (REST et WebSocket).
+///
+/// La chaîne ASR → NMT → TTS est exécutée par le backend : l'application
+/// n'appelle pas directement les modèles.
 Future<void> _registerApi(AppConfig config) async {
-  // Les implémentations réelles (Supabase, dio, WebSocket) sont ajoutées à
-  // l'étape 11, quand le backend est disponible.
-  throw UnimplementedError(
-    'Le mode connecté arrive avec le backend : lancez sans USE_MOCKS=false.',
+  if (!config.hasSupabase) {
+    throw StateError(
+      'Mode connecté : SUPABASE_URL et SUPABASE_ANON_KEY sont requis '
+      '(--dart-define).',
+    );
+  }
+  await Supabase.initialize(
+    url: config.supabaseUrl,
+    publishableKey: config.supabaseAnonKey,
   );
+  final auth = Supabase.instance.client.auth;
+  Future<String?> token() async => auth.currentSession?.accessToken;
+
+  sl
+    ..registerLazySingleton<ApiClient>(
+      () => ApiClient(baseUrl: config.apiBaseUrl, token: token),
+    )
+    ..registerLazySingleton<AuthRepository>(
+      () => SupabaseAuthRepository(auth, sl()),
+      dispose: (repo) => (repo as SupabaseAuthRepository).dispose(),
+    )
+    ..registerLazySingleton<ConversationRepository>(
+      () => ApiConversationRepository(sl()),
+    )
+    ..registerLazySingleton<MessageRepository>(() => ApiMessageRepository(sl()))
+    ..registerFactory<SessionChannel>(
+      () => WebSocketSessionChannel(baseUrl: config.wsBaseUrl, token: token),
+    );
 }

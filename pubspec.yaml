@@ -63,6 +63,8 @@ dev_dependencies:
   flutter_lints: ^6.0.0
   bloc_test: ^10.0.1
   mocktail: ^1.0.5
+  stream_channel: ^2.1.4
+  async: ^2.13.1
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec

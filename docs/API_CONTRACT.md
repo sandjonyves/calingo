@@ -1,4 +1,4 @@
-# Contrat d'API — Calingo (proposition v0.1)
+# Contrat d'API — Calingo (proposition v0.2)
 
 > Proposition rédigée côté application mobile, **à valider par l'équipe backend / IA**.
 > Tant qu'elle n'est pas validée, l'application fonctionne avec des services simulés (mocks)
@@ -9,6 +9,12 @@
 - Authentification : Supabase Auth. Chaque requête porte `Authorization: Bearer <access_token Supabase>`.
 - Format : JSON, dates ISO 8601 UTC, identifiants UUID.
 - Langues : `"bamoun"` | `"ewondo"` (extensible, cf. exigence d'évolutivité).
+- Erreurs : code HTTP adapté (400, 401, 403, 404, 409, 5xx) et corps
+  `{ "code": "CONVERSATION_FULL", "message": "Message lisible en français" }`.
+  Le `message` est affiché tel quel à l'utilisateur.
+- Profil : à l'inscription, l'application enregistre `nom` et `langue` dans les
+  `user_metadata` Supabase (présents dans le JWT), puis appelle `PATCH /me` pour que le
+  backend crée ou mette à jour la ligne UTILISATEUR.
 
 ---
 
@@ -97,6 +103,9 @@ Règles côté serveur attendues par l'application :
 
 Enveloppe commune : `{ "type": "<event>", "data": { … }, "ts": "iso" }`
 
+Le serveur fait autorité sur l'état du tour : à chaque changement, il diffuse l'état
+**complet** (`turn.changed`) aux deux participants, ce qui évite toute désynchronisation (EF11).
+
 ### Client → serveur
 
 | type | data | Rôle |
@@ -111,25 +120,31 @@ Enveloppe commune : `{ "type": "<event>", "data": { … }, "ts": "iso" }`
 
 | type | data | Rôle |
 |---|---|---|
-| `session.state` | `SessionState` | Envoyé à la connexion / reconnexion (RG12, EF14) |
-| `participant.joined` / `participant.left` | `{ "user_id" }` | Présence |
-| `turn.granted` | `{ "user_id" }` | Droit de parole attribué |
-| `turn.denied` | `{ "reason": "BUSY" }` | Quelqu'un parle déjà (CA05) |
-| `turn.invite` | `{ "user_id", "expire_le": iso }` | Invitation à répondre (RG09) |
-| `turn.released` | `{ "reason": "sent\|released\|declined\|timeout" }` | Parole libre (RG10) |
-| `message.created` | `Message` | Nouveau message |
-| `message.updated` | `Message` | Changement de statut / résultat de traitement |
-| `error` | `{ "code", "message" }` | Erreur générale |
+| `session.state` | `SessionState` | Envoyé à chaque connexion / reconnexion (RG12, EF14) |
+| `participant.joined` | `Participant` | Le second participant a rejoint la conversation |
+| `presence.changed` | `{ "user_id", "en_ligne": bool }` | Connexion / déconnexion d'un participant |
+| `turn.changed` | `Tour` + `"raison"?: "sent\|released\|declined\|timeout"` | Nouvel état du tour ; `raison` quand la parole redevient libre (RG10) |
+| `turn.denied` | `{ "reason": "BUSY" }` | Envoyé **au seul demandeur** : quelqu'un parle déjà (CA05) |
+| `message.created` / `message.updated` | `Message` | Nouveau message / changement de statut ou de résultat |
+| `conversation.closed` | `{}` | Conversation fermée |
+| `error` | `{ "code", "message" }` | Erreur (ex. action refusée) |
 | `pong` | `{}` | |
 
 ```json
+// Participant
+{ "id": "uuid", "nom": "Ndam", "langue": "bamoun" }
+
+// Tour
+{ "etat": "free | speaking | processing | inviting", "user_id": "uuid|null", "expire_le": "iso|null" }
+
 // SessionState
-{
-  "conversation": Conversation,
-  "tour": { "etat": "free | speaking | processing | inviting", "user_id": "uuid|null", "expire_le": "iso|null" },
-  "en_ligne": ["uuid"]
-}
+{ "conversation": Conversation, "tour": Tour, "en_ligne": ["uuid"] }
 ```
+
+Cycle attendu d'un tour :
+`free` → (`turn.request`) → `speaking` (demandeur) → (envoi d'un message) → `processing`
+→ (message remis) → `inviting` (destinataire, avec `expire_le`) → `turn.accept` → `speaking`
+(destinataire), ou `turn.decline` / délai dépassé → `free`.
 
 ## 5. Paramètres à fixer ensemble
 
