@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../features/auth/presentation/auth_cubit.dart';
 import '../features/auth/presentation/login_page.dart';
 import '../features/auth/presentation/register_page.dart';
+import '../features/chat/presentation/conversation_page.dart';
 import '../features/conversations/presentation/home_page.dart';
 import '../features/conversations/presentation/join_link_page.dart';
 import '../features/conversations/presentation/new_conversation_page.dart';
@@ -75,6 +76,11 @@ GoRouter buildRouter(AuthCubit auth) {
       GoRoute(
         path: Routes.newConversation,
         builder: (context, state) => const NewConversationPage(),
+      ),
+      GoRoute(
+        path: '/conversations/:id',
+        builder: (context, state) =>
+            ConversationPage(conversationId: state.pathParameters['id']!),
       ),
       GoRoute(
         path: '/join/:code',

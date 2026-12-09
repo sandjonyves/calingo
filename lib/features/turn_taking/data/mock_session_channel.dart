@@ -41,7 +41,7 @@ class MockSessionChannel implements SessionChannel {
 
   @override
   Future<void> disconnect() async {
-    await _close();
+    _close();
     _conversationId = null;
     _setStatus(ConnectionStatus.disconnected);
     await _events.close();
@@ -53,8 +53,8 @@ class MockSessionChannel implements SessionChannel {
     Duration downtime = const Duration(seconds: 3),
   }) async {
     if (_conversationId == null) return;
-    await _close();
     _setStatus(ConnectionStatus.reconnecting);
+    _close();
     await Future<void>.delayed(downtime);
     if (_conversationId != null && !_events.isClosed) {
       await _open(ConnectionStatus.reconnecting);
@@ -97,8 +97,10 @@ class MockSessionChannel implements SessionChannel {
     }
   }
 
-  Future<void> _close() async {
-    await _subscription?.cancel();
+  void _close() {
+    // Annulation sans attente : l'abonnement au serveur simulé est
+    // synchrone, rien ne doit être récupéré après la coupure.
+    unawaited(_subscription?.cancel());
     _subscription = null;
     final conversationId = _conversationId;
     final userId = _userId;

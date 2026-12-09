@@ -1,10 +1,10 @@
 {
-    "name": "calingo",
-    "short_name": "calingo",
+    "name": "Calingo",
+    "short_name": "Calingo",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
-    "theme_color": "#0175C2",
+    "theme_color": "#0B7A75",
     "description": "Médiation linguistique bamoun ↔ ewondo",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,

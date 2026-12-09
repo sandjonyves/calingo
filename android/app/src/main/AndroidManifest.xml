@@ -1,6 +1,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Échanges avec le backend et le service temps réel. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Enregistrement des messages vocaux. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
     <application
-        android:label="calingo"
+        android:label="Calingo"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

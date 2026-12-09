@@ -447,13 +447,16 @@ class MockBackend {
     }
   }
 
+  /// Arrête les minuteries et ferme les flux. Ne bloque pas : la fermeture
+  /// des flux se termine en arrière-plan.
   Future<void> dispose() async {
     _disposed = true;
     for (final timer in _inviteTimers.values) {
       timer.cancel();
     }
+    _inviteTimers.clear();
     for (final controller in _controllers.values) {
-      await controller.close();
+      unawaited(controller.close());
     }
   }
 

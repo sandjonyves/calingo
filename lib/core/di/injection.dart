@@ -2,7 +2,9 @@ import 'package:get_it/get_it.dart';
 
 import '../../features/auth/data/mock_auth_repository.dart';
 import '../../features/auth/domain/auth_repository.dart';
+import '../../features/chat/data/device_audio_services.dart';
 import '../../features/chat/data/mock_message_repository.dart';
+import '../../features/chat/domain/audio_services.dart';
 import '../../features/chat/domain/message_repository.dart';
 import '../../features/conversations/data/mock_conversation_repository.dart';
 import '../../features/conversations/domain/conversation_repository.dart';
@@ -23,7 +25,14 @@ final GetIt sl = GetIt.instance;
 /// `Mock…` et `Api…`. Le choix se fait ici, une seule fois, selon
 /// [AppConfig.useMocks] ; le reste de l'application n'en sait rien.
 Future<void> configureDependencies(AppConfig config) async {
-  sl.registerSingleton<AppConfig>(config);
+  sl
+    ..registerSingleton<AppConfig>(config)
+    // Services de l'appareil, identiques dans les deux modes.
+    ..registerFactory<AudioRecorderService>(RecordAudioRecorder.new)
+    ..registerLazySingleton<AudioPlayerService>(
+      JustAudioPlayer.new,
+      dispose: (player) => player.dispose(),
+    );
 
   if (config.useMocks) {
     _registerMocks(config);
