@@ -363,8 +363,8 @@ class _MessageList extends StatelessWidget {
                 ? 'Les messages apparaîtront ici.'
                 : 'Vous parlez ${me.label.toLowerCase()}, votre interlocuteur '
                       '${other.label.toLowerCase()}.\nChaque message est '
-                      'traduit automatiquement.\n\nDemandez la parole pour '
-                      'commencer.',
+                      'traduit automatiquement.'
+                      '${state.turnView.canCompose ? '' : '\n\nDemandez la parole pour commencer.'}',
             textAlign: TextAlign.center,
           ),
         ),

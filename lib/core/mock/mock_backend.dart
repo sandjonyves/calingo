@@ -67,6 +67,7 @@ class MockBackend {
   final _users = <String, AppUser>{};
   final _passwords = <String, String>{};
   final _bots = <String>{};
+  final _botRetried = <String>{};
   final _conversations = <String, Conversation>{};
   final _messages = <String, List<Message>>{};
   final _turns = <String, Turn>{};
@@ -603,6 +604,30 @@ class MockBackend {
       message.conversationId,
       Turn(phase: TurnPhase.speaking, holderId: message.senderId),
     );
+    if (_bots.contains(message.senderId)) {
+      unawaited(_botRecover(message, retryable: retryable));
+    }
+  }
+
+  /// L'interlocuteur simulé réessaie une fois, puis rend la parole : il ne
+  /// doit jamais bloquer la conversation.
+  Future<void> _botRecover(Message message, {required bool retryable}) async {
+    await _wait(1500);
+    if (_disposed) return;
+    final turn = _turns[message.conversationId];
+    if (turn?.phase != TurnPhase.speaking ||
+        !turn!.isHeldBy(message.senderId)) {
+      return;
+    }
+    if (retryable && _botRetried.add(message.id)) {
+      try {
+        retry(message.senderId, message.id);
+        return;
+      } on Failure {
+        // On rend la parole ci-dessous.
+      }
+    }
+    releaseTurn(message.senderId, message.conversationId);
   }
 
   /// Après la remise d'un message, le destinataire est invité à répondre
@@ -652,7 +677,7 @@ class MockBackend {
     if (_disposed) return;
     final reply = _botReplies[_random.nextInt(_botReplies.length)];
     try {
-      sendText(botId, conversationId, reply);
+      sendText(botId, conversationId, reply, audioRequested: true);
     } on Failure {
       // Le tour a changé entre-temps : l'interlocuteur n'insiste pas.
     }

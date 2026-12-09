@@ -22,6 +22,21 @@ class _FixedAsr implements AsrService {
       ScoredText('texte reconnu', confidence);
 }
 
+/// Traduction qui réussit une fois puis échoue toujours.
+class _FailAfterFirst implements TranslationService {
+  int calls = 0;
+
+  @override
+  Future<ScoredText> translate(
+    String text, {
+    required Language from,
+    required Language to,
+  }) async {
+    if (calls++ == 0) return ScoredText('ok', .9);
+    throw const ProcessingFailure('panne', code: 'NMT_FAILED');
+  }
+}
+
 Future<void> _settle() async {
   for (var i = 0; i < 30; i++) {
     await Future<void>.delayed(Duration.zero);
@@ -280,6 +295,31 @@ void main() {
       expect(message.status, MessageStatus.delivered);
       expect(message.error!.code, ProcessingErrorCode.nmtUncertain);
     });
+  });
+
+  test("l'interlocuteur simulé ne bloque jamais la parole", () async {
+    await backend.dispose();
+    backend = MockBackend(
+      asr: asr,
+      translation: _FailAfterFirst(),
+      tts: MockTtsService(random: Random(1), latency: 0, failureRate: 0),
+      random: Random(1),
+      latency: 0,
+    );
+    userId = backend.signIn(MockBackend.demoEmail, MockBackend.demoPassword).id;
+    final conversation = await activeConversation();
+    backend
+      ..requestTurn(userId, conversation.id)
+      ..sendText(userId, conversation.id, 'Bonjour');
+    await _settle();
+    await _settle();
+
+    final messages = backend.messages(userId, conversation.id);
+    expect(messages.last.status, MessageStatus.failed);
+    expect(
+      backend.snapshot(userId, conversation.id).turn.phase,
+      TurnPhase.free,
+    );
   });
 
   test('toneWav produit un fichier WAV valide', () {
